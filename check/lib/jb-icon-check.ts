@@ -3,6 +3,7 @@ import { registerDefaultVariables } from "jb-core/theme";
 import VariablesCSS from "../../style/variables.css";
 import CSS from "./jb-icon-check.css";
 import { renderHTML } from "./render.js";
+import { Elements } from "./types";
 
 const iconSizes = ["xs", "sm", "md", "lg", "xl"] as const;
 const iconColors = ["primary", "secondary", "positive", "danger", "warning", "light", "dark"] as const;
@@ -14,6 +15,7 @@ export type JBIconColor = (typeof iconColors)[number];
 const CHECK_FIRST_LEG_LENGTH = 272;
 /**full length of the tick path: 192√2 + 448√2 ≈ 905.1, rounded up so the settled dash covers the whole mark*/
 const CHECK_MARK_LENGTH = 906;
+const DOUBLE_MARK_LENGTH = CHECK_MARK_LENGTH - 100;
 /**dash offset where the first leg is complete and the pen sits exactly on the corner*/
 const CHECK_CORNER_OFFSET = CHECK_MARK_LENGTH - CHECK_FIRST_LEG_LENGTH;
 /**the first stroke is written quickly and decelerates into the corner*/
@@ -39,9 +41,9 @@ const CHECK_PRESS_EASING = "cubic-bezier(0.34, 1.56, 0.64, 1)";
 const INSTANT_DURATION = 1;
 
 export class JBIconCheckWebComponent extends JBBaseComponent {
-  readonly mark: SVGPathElement;
+  readonly elements: Elements;
   #isChecked = true;
-  #markAnimation: Animation | null = null;
+  #markAnimations: Animation[] = [];
   #pressAnimation: Animation | null = null;
 
   static get observedAttributes(): string[] {
@@ -90,8 +92,13 @@ export class JBIconCheckWebComponent extends JBBaseComponent {
     const template = document.createElement("template");
     template.innerHTML = `<style>${VariablesCSS}\n${CSS}</style>\n${renderHTML()}`;
     shadowRoot.appendChild(template.content.cloneNode(true));
-    this.mark = shadowRoot.querySelector(".check-mark")!;
-    this.mark.style.setProperty("--icon-check-mark-length", `${CHECK_MARK_LENGTH}`);
+    this.elements = {
+      mark: shadowRoot.querySelector(".check-mark")!,
+      double: shadowRoot.querySelector(".double")!,
+      svg: shadowRoot.querySelector("svg")!,
+    };
+    this.elements.mark.style.setProperty("--icon-check-mark-length", `${CHECK_MARK_LENGTH}`);
+    this.elements.double.style.setProperty("--icon-check-mark-length", `${DOUBLE_MARK_LENGTH}`);
     this.#initProps();
   }
   #initProps() {
@@ -101,31 +108,43 @@ export class JBIconCheckWebComponent extends JBBaseComponent {
     }
   }
   attributeChangedCallback(name: string, _oldValue: string | null, newValue: string | null): void {
-    switch(name){
+    switch (name) {
       case "unchecked":
-         const nextValue = parseBooleanAttribute(newValue);
-         this.#updateCheckedState(!nextValue);
-         break;
+        const nextValue = parseBooleanAttribute(newValue);
+        this.#updateCheckedState(!nextValue);
+        break;
     }
-   
   }
 
   /**
    * draws the mark the way a hand draws a check: a first stroke into the corner, a short pause while the pen changes direction, then the long stroke.
    * the mark always starts from nothing when it is idle, so the method also works as a replay.
    */
-  #playCheckAnimation(): Animation {
+  #playCheckAnimation(): Animation[] {
     const startOffset = this.#resolveStartOffset(CHECK_MARK_LENGTH);
     const isReducedMotion = this.#prefersReducedMotion();
     this.#cancelAnimations();
-    this.#markAnimation = this.mark.animate(this.#buildCheckKeyframes(startOffset), {
+
+    this.#markAnimations[0] = this.elements.mark.animate(this.#buildCheckKeyframes(startOffset), {
       id: "check",
       duration: isReducedMotion ? INSTANT_DURATION : CHECK_DURATION,
       fill: "forwards",
       iterations: 1,
     });
+
+    /** for test */
+    this.#markAnimations[1] = this.elements.double.animate(this.#buildCheckKeyframes(startOffset), {
+      id: "check",
+      duration: isReducedMotion ? INSTANT_DURATION : CHECK_DURATION,
+      delay: (isReducedMotion ? INSTANT_DURATION : CHECK_DURATION)/200,
+      fill: "forwards",
+      iterations: 1,
+    });
+    this.#markAnimations[1].onfinish = () => {
+      this.#markAnimations[1].commitStyles();
+    };
     if (!isReducedMotion) {
-      this.#pressAnimation = this.mark.animate(
+      this.#pressAnimation = this.elements.mark.animate(
         [
           { transform: "scale(1)", offset: 0, easing: "ease-out" },
           { transform: "scale(1.05)", offset: 0.35, easing: CHECK_PRESS_EASING },
@@ -140,29 +159,38 @@ export class JBIconCheckWebComponent extends JBBaseComponent {
         },
       );
     }
-    return this.#markAnimation;
+    return this.#markAnimations;
   }
 
   /**
    * erases the mark backwards along the path it was drawn with: the long stroke is wiped away first, then the short one.
    * the mark always starts from the fully drawn state when it is idle, so the method also works as a replay.
    */
-  #playUncheckAnimation(): Animation {
+  #playUncheckAnimation(): Animation[] {
     const startOffset = this.#resolveStartOffset(0);
     this.#cancelAnimations();
-    this.#markAnimation = this.mark.animate(this.#buildUncheckKeyframes(startOffset), {
+    this.#markAnimations[0] = this.elements.mark.animate(this.#buildUncheckKeyframes(startOffset), {
       id: "uncheck",
       duration: this.#prefersReducedMotion() ? INSTANT_DURATION : UNCHECK_DURATION,
       fill: "forwards",
       iterations: 1,
     });
-    return this.#markAnimation;
+    this.#markAnimations[1] = this.elements.double.animate(this.#buildUncheckKeyframes(startOffset), {
+      id: "uncheck",
+      duration: this.#prefersReducedMotion() ? INSTANT_DURATION : UNCHECK_DURATION,
+      fill: "forwards",
+      iterations: 1,
+    });
+    this.#markAnimations[1].onfinish = () => {
+      this.#markAnimations[1].commitStyles();
+    };
+    return this.#markAnimations;
   }
 
   /**keeps the isChecked property and its reflected checked attribute in sync*/
   #updateCheckedState(value: boolean): void {
     this.#isChecked = value;
-    if(value) {
+    if (value) {
       this.removeAttribute("unchecked");
     }
     if (value) {
@@ -208,19 +236,21 @@ export class JBIconCheckWebComponent extends JBBaseComponent {
 
   /**continue an in-flight animation from its current position, otherwise start from the given offset*/
   #resolveStartOffset(idleOffset: number): number {
-    const isAnimating = this.#markAnimation !== null && this.#markAnimation.playState === "running";
+    const isAnimating = this.#markAnimations[0] && this.#markAnimations[0].playState === "running";
     return isAnimating ? this.#currentMarkOffset() : idleOffset;
   }
 
   #currentMarkOffset(): number {
-    const offset = Number.parseFloat(getComputedStyle(this.mark).strokeDashoffset);
+    const offset = Number.parseFloat(getComputedStyle(this.elements.mark).strokeDashoffset);
     return Number.isFinite(offset) ? offset : CHECK_MARK_LENGTH;
   }
 
   #cancelAnimations(): void {
-    this.#markAnimation?.cancel();
+    this.#markAnimations.forEach(x => {
+      x.cancel();
+    });
     this.#pressAnimation?.cancel();
-    this.#markAnimation = null;
+    this.#markAnimations = [];
     this.#pressAnimation = null;
   }
 

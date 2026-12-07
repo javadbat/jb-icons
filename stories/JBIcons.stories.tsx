@@ -97,7 +97,8 @@ function AnimationExamples() {
   const [eyeOpen, setEyeOpen] = useState(false);
   const [refreshLoading, setRefreshLoading] = useState(false);
   const [searchLoading, setSearchLoading] = useState(false);
-  const [checkChecked, setCheckChecked] = useState(false);
+  const [checkChecked, setCheckChecked] = useState(true);
+  const [checkDoubleChecked, setCheckDoubleChecked] = useState(true);
 
   const toggleEye = () => {
     const nextValue = !eyeOpen;
@@ -142,10 +143,10 @@ function AnimationExamples() {
   };
 
   const toggleCheck = () => {
-    const nextValue = !checkChecked;
-    setCheckChecked(nextValue);
-    const icon = examples.current?.querySelector<HTMLElement & { isChecked: boolean }>("jb-icon-check");
-    if (icon) icon.isChecked = nextValue;
+    setCheckChecked(!checkChecked);
+  };
+  const toggleDoubleCheck = () => {
+    setCheckDoubleChecked(!checkDoubleChecked);
   };
 
   const spinIcon = (selector: "jb-icon-arrow" | "jb-icon-arrow-tailed" | "jb-icon-triangle") => {
@@ -204,10 +205,18 @@ function AnimationExamples() {
       </section>
 
       <section className="icon-action-card">
-        <Icon icon="check" size="xl" color="positive" />
+        <jb-icon-check isChecked={checkChecked} size="xl" color="positive" />
         <strong>Check</strong>
         <button type="button" onClick={toggleCheck}>
           {checkChecked ? "Uncheck" : "Check"}
+        </button>
+      </section>
+
+      <section className="icon-action-card">
+        <jb-icon-check isChecked={checkDoubleChecked} size="xl" color="positive" double/>
+        <strong>Double Check</strong>
+        <button type="button" onClick={toggleDoubleCheck}>
+          {checkDoubleChecked ? "Uncheck" : "Check"}
         </button>
       </section>
 
@@ -421,7 +430,8 @@ export const Gallery: Story = {
         <code>jb-icon-triangle</code>
       </div>
       <div className="icon-gallery-item">
-        <Icon icon="check" size="xl" />
+        <jb-icon-check size="xl" />
+        <jb-icon-check size="xl" double />
         <code>jb-icon-check</code>
       </div>
       <div className="icon-gallery-item">

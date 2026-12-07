@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.7.0] - 2026-12-07
+
+### Added
+
+- add `double` attribute to `jb-icon-check` with check and uncheck animation
+
 ## [2.6.0] - 2026-09-27
 
 ### Added

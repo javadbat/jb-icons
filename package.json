@@ -11,10 +11,10 @@
     "pack",
     "web-component"
   ],
-  "version": "2.6.0",
+  "version": "2.7.0",
   "license": "MIT",
   "dependencies": {
-    "jb-core": "^0.37.0"
+    "jb-core": "^0.38.0"
   },
   "files": [
     "README.md",

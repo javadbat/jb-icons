@@ -43,7 +43,7 @@ ARIA, children, and ref props. It also exposes each icon's public properties:
 | `arrow` | `direction`, `spin`, `end-line` |
 | `arrow-tailed` | `direction`, `spin`, `long` |
 | `triangle` | `direction`, `spin`, `round` |
-| `check` | `isChecked`, `checked` |
+| `check` | `isChecked`, `checked`, `double` |
 | `delete` | `isOpen` |
 | `edit` | `isActive`, `active` |
 | `expand` | `isExpanded`, `expanded` |
@@ -208,6 +208,7 @@ await checkIcon.playUncheckAnimation().finished;
 | --- | --- | --- |
 | `isChecked` | `boolean` | Switches between the check and uncheck animations and reflects the `checked` attribute. |
 | `checked` | attribute | Declarative form of `isChecked`. |
+| `double` | attribute |show double tick(check). |
 | `playCheckAnimation()` | `() => Animation` | Draws the mark from nothing and returns the mark animation. |
 | `playUncheckAnimation()` | `() => Animation` | Erases the mark back to nothing and returns the mark animation. |
 

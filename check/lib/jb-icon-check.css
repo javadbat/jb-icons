@@ -3,7 +3,14 @@
   aspect-ratio: 1;
   line-height: 0;
 }
-
+:host([double]){
+  .mark-line{
+    translate: -100px;
+  }
+  .double{
+    display: block;
+  }
+}
 svg {
   display: block;
   width: auto;
@@ -23,9 +30,18 @@ svg {
   transform-origin: center;
   stroke-dashoffset: 0;
 }
-
+.double{
+  stroke-dasharray: var(--icon-check-mark-length, 806);
+  display: none;
+  transform-box: fill-box;
+  transform-origin: center;
+}
 /*markup that arrives checked shows the whole mark without waiting for an animation*/
-:host([unchecked]) .check-mark {
-  stroke-dashoffset: var(--icon-check-mark-length, 906);
-  
+:host([unchecked]) {
+  .check-mark{
+    stroke-dashoffset: var(--icon-check-mark-length, 906);
+  }
+  .double{
+    stroke-dashoffset: var(--icon-check-mark-length, 806);
+  }
 }

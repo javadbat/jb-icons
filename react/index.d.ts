@@ -40,6 +40,7 @@ export type JBIconArrowTailedAttributes = JBIconAttributes<JBIconArrowTailedWebC
 export type JBIconCheckAttributes = JBIconAttributes<JBIconCheckWebComponent> & {
   isChecked?: boolean;
   checked?: boolean;
+  double?: boolean;
 };
 
 export type JBIconTriangleAttributes = JBIconAttributes<JBIconTriangleWebComponent> & {
